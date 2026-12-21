@@ -1,0 +1,16 @@
+<aside class="ai-panel" id="ai-panel" aria-label="SITREP AI" aria-hidden="true" inert>
+  <div class="ai-head"><div><span class="ai-kicker">OSINT ASSISTANT</span><h2>SITREP AI</h2></div><div class="ai-head-actions"><button class="ai-new" id="ai-new" type="button">Baru</button><button class="ai-close" id="ai-close" type="button" aria-label="Tutup SITREP AI">×</button></div></div>
+  <div class="ai-shell">
+    <aside class="ai-history" id="ai-history" aria-label="Riwayat percakapan">
+      <div class="ai-history-head"><span>Riwayat</span><button id="ai-history-all" type="button">Hapus semua</button></div>
+      <div class="ai-history-list" id="ai-history-list"><div class="ai-history-loading">Memuat riwayat…</div></div>
+    </aside>
+    <div class="ai-conversation">
+      <div class="ai-body" id="ai-body" aria-live="polite">
+        <div class="ai-empty" id="ai-empty"><p class="ai-lede">Cari dan pahami data SITREP dengan bahasa biasa.</p><p class="ai-note">Jawaban dibatasi pada data yang berhasil diambil dari sumber SITREP dan menyertakan rujukan bila tersedia.</p><div class="ai-prompts" role="list" aria-label="Contoh pertanyaan"><button type="button" data-prompt="Find public CCTV near Semarang">Cari CCTV publik dekat Semarang</button><button type="button" data-prompt="Find recent flooding reports in Jakarta">Cari laporan banjir terbaru di Jakarta</button><button type="button" data-prompt="Find incidents in Bandung today">Cari insiden di Bandung hari ini</button><button type="button" data-prompt="Create a situation briefing for Indonesia">Buat briefing situasi Indonesia</button></div></div>
+      </div>
+      <div class="ai-error" id="ai-error" hidden role="alert"></div>
+      <form class="ai-compose" id="ai-compose"><textarea id="ai-input" rows="2" maxlength="1200" placeholder="Tanyakan tentang CCTV, berita, atau insiden…" aria-label="Pertanyaan untuk SITREP AI"></textarea><div class="ai-compose-foot"><span>Enter kirim · Shift+Enter baris baru</span><button type="submit" id="ai-send">Kirim</button></div></form>
+    </div>
+  </div>
+</aside>

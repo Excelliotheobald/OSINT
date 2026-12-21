@@ -93,6 +93,7 @@ const TOMTOM_KEY = process.env.TOMTOM_API_KEY || process.env.TOMTOM_KEY || '';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 const HTML = path.join(__dirname, 'public', 'index.html');
 const HIST_DIR = process.env.SITREP_DATA_DIR || path.join(__dirname, 'data');
+const CHAT_HISTORY = require('./src/sitrep-history').createConversationStore({ fs, path, filePath: path.join(HIST_DIR, 'sitrep-ai-conversations.json') });
 
 const cache = new Map();
 const bodyCache = new Map(), BODY_CAP = 100, BODY_MAX_BYTES = 48 << 20;
@@ -518,6 +519,7 @@ const histFlushAll = () => {
   saveIncidentHist(true);
   if (typeof saveMktCloses === 'function') saveMktCloses(true);
   if (typeof saveCctvHist === 'function') saveCctvHist(true);
+  CHAT_HISTORY.cleanupExpired();
 };
 
 const histFlushTimer = setInterval(() => {
@@ -525,6 +527,7 @@ const histFlushTimer = setInterval(() => {
     flushSocialHist(false);
     saveNewsHist(false);
     saveIncidentHist(false);
+    CHAT_HISTORY.cleanupExpired();
   });
 }, 30000);
 if (histFlushTimer.unref) histFlushTimer.unref();
@@ -703,6 +706,17 @@ const {
   isDraining: () => isDraining,
 });
 moleFreshFn = moleFresh;
+
+const SITREP_AI = require('./src/sitrep-ai').createSitrepAi({
+  getCameras: async () => {
+    const cat = await cctvCatalog().catch(() => null);
+    return cat && Array.isArray(cat.cams) && cat.cams.length ? cat.cams : camList();
+  },
+  getNews: buildNewsPayload,
+  getIncidents: incidents,
+  getWeather: weather,
+  conversationStore: CHAT_HISTORY,
+});
 
 const {
   ttHas,
@@ -1202,6 +1216,38 @@ const SITREP_SERVER = http.createServer(async (req, res) => {
         },
         routes: routesOut,
       });
+    }
+    if (u.pathname === '/api/chat/history' && req.method === 'GET') {
+      return json({ ok: true, items: CHAT_HISTORY.list(principal.username), at: Date.now() }, 200, '', 0, 'no-store');
+    }
+    if (u.pathname === '/api/chat/history' && req.method === 'POST') {
+      const session = CHAT_HISTORY.create(principal.username);
+      return json({ ok: true, session: { id: session.id, title: session.title, createdAt: session.createdAt, lastActivityAt: session.lastActivityAt, preview: '' } }, 201, '', 0, 'no-store');
+    }
+    if (u.pathname === '/api/chat/history' && req.method === 'DELETE') {
+      return json({ ok: true, deleted: CHAT_HISTORY.removeAll(principal.username) }, 200, '', 0, 'no-store');
+    }
+    const historyMatch = u.pathname.match(/^\/api\/chat\/history\/([a-z0-9-]{8,80})$/i);
+    if (historyMatch && req.method === 'GET') {
+      const session = CHAT_HISTORY.get(principal.username, historyMatch[1]);
+      if (!session) return json({ ok: false, error: 'Sesi tidak ditemukan' }, 404);
+      return json({ ok: true, session: { id: session.id, title: session.title, createdAt: session.createdAt, lastActivityAt: session.lastActivityAt }, messages: session.messages }, 200, '', 0, 'no-store');
+    }
+    if (historyMatch && req.method === 'DELETE') {
+      if (!CHAT_HISTORY.remove(principal.username, historyMatch[1])) return json({ ok: false, error: 'Sesi tidak ditemukan' }, 404);
+      return json({ ok: true, deleted: historyMatch[1] }, 200, '', 0, 'no-store');
+    }
+    if (u.pathname === '/api/chat' && req.method === 'POST') {
+      let body;
+      try { body = await readJsonBody(req, 32768); }
+      catch (e) { return json({ ok: false, error: e.message === 'body terlalu besar' ? 'payload terlalu besar' : 'payload JSON tidak valid' }, e.message === 'body terlalu besar' ? 413 : 400); }
+      try {
+        const result = await SITREP_AI.handle({ message: body && body.message, conversationId: body && body.conversationId, ownerId: principal.username });
+        return json(result, result && result.ok === false ? 400 : 200, '', 0, 'no-store');
+      } catch (e) {
+        console.error('[chat] retrieval failure', String(e.message || e).slice(0, 180));
+        return json({ ok: false, error: 'Pencarian SITREP gagal sementara. Coba lagi.' }, 503);
+      }
     }
     if (u.pathname === '/api/news') {
       const nrKey = 'newsresp:v' + PIPELINE_VERSION;

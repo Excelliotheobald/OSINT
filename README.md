@@ -31,6 +31,8 @@ Real-time situation dashboard for Indonesia: incident news, social signals, disa
 
   ![Sentinel-2 true-color overlay via Copernicus](docs/map-copernicus.jpg)
 - **CCTV/TV gateway** — HLS/VHS proxy with segment caching, playlist rewriting, fMP4 init-segment (#EXT-X-MAP) and continuous MJPEG stream frame extraction, dedicated Pantau Banjir & Kali monitoring (DSDA Jakarta Waduk Pluit, Tangerang floodgates, Kali Ciliwung), and a curated camera catalog (BPJT, Jogja, Molecool, international channels)
+- **SITREP AI** — optional retrieval-grounded assistant for natural-language CCTV, news, incident, weather, and situation queries. Without an AI key it returns deterministic retrieval results; with an OpenAI-compatible provider it adds grounded summaries from retrieved records.
+- **Riwayat SITREP AI** — sesi percakapan persisten per principal autentikasi, dengan judul dari pesan pertama, pembukaan ulang, penghapusan manual, dan kedaluwarsa backend setelah 48 jam tanpa aktivitas. Data disimpan sebagai `sitrep-ai-conversations.json` di `SITREP_DATA_DIR`.
 
   ![Live CCTV camera grid](docs/cctv.jpg)
 
@@ -68,6 +70,8 @@ All secrets come from env / `.env` (auto-loaded by `server.js`, real env wins). 
 | `JINA_API_KEY` | Reader fallback (optional) |
 | `CDSE_CLIENT_ID`, `CDSE_CLIENT_SECRET` | Copernicus Sentinel-2 tiles |
 | `X_AUTH_TOKEN`, `X_CT0` | X session cookies (multi-account via `X_AUTH_TOKEN_2..10`) |
+| `SITREP_AI_API_KEY` | Optional server-side key for SITREP AI summaries |
+| `SITREP_AI_BASE_URL`, `SITREP_AI_MODEL` | Optional OpenAI-compatible endpoint and model |
 | `SITREP_PUBLIC` / `SITREP_USERS` / `SITREP_AUTH_SECRET` | Deployment auth modes |
 | `PORT` / `SERVER_PORT` | Listen port (default `8787`) |
 
